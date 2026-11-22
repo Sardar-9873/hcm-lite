@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const CompanySettings = require('../models/CompanySettings');
@@ -92,5 +93,90 @@ exports.changePassword = async (req, res) => {
     return res.json({ message: 'Password updated successfully' });
   } catch (err) {
     return res.status(500).json({ error: err.message });
+  }
+};
+
+
+exports.createHR = async (req, res) => {
+  try {
+    // Only Admin can create HR
+    if (req.user.role !== 'Admin') {
+      return res.status(403).json({
+        error: 'Only Admin can create HR accounts.'
+      });
+    }
+
+    const { email } = req.body;
+
+    if (!email?.trim()) {
+      return res.status(400).json({
+        error: 'HR email is required.'
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check existing account
+    const existingUser = await User.findOne({
+      email: normalizedEmail
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        error: 'An account with this email already exists.'
+      });
+    }
+
+    // Generate temporary password
+    const temporaryPassword = crypto
+      .randomBytes(12)
+      .toString('base64url');
+
+    const hashedPassword = await bcrypt.hash(
+      temporaryPassword,
+      12
+    );
+
+    // Create HR account
+    const hrUser = await User.create({
+      email: normalizedEmail,
+      password: hashedPassword,
+      role: 'HR',
+      employeeId: null,
+      mustChangePassword: true,
+      isActive: true
+    });
+
+    // Audit log
+    await logAudit(
+      req.user.email,
+      'HR_CREATED',
+      'User',
+      hrUser._id,
+      null,
+      { email: normalizedEmail, role: 'HR' }
+    );
+
+    return res.status(201).json({
+      message: 'HR account created successfully.',
+      credentials: {
+        email: hrUser.email,
+        temporaryPassword,
+        mustChangePassword: true
+      }
+    });
+
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        error: 'This email is already registered.'
+      });
+    }
+
+    console.error('HR creation error:', error);
+
+    return res.status(500).json({
+      error: 'Failed to create HR account.'
+    });
   }
 };

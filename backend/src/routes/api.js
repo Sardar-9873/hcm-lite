@@ -17,6 +17,12 @@ router.get('/setup/first-run', auth.checkFirstRun);
 router.post('/setup/first-run', auth.firstRunSetup);
 router.post('/auth/login', auth.login);
 router.post('/auth/change-password', authGuard, auth.changePassword);
+router.post(
+  '/hr',
+  authGuard,
+  roleGuard(['Admin']),
+  auth.createHR
+);
 
 // M2: Employee Management
 router.post(
