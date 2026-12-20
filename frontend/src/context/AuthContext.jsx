@@ -35,15 +35,32 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // Force temporary-password users to change password.
+  // Handle authenticated routes and temporary passwords.
   useEffect(() => {
     if (loading) return;
 
+    if (!user) return;
+
+    // Force temporary-password users to change password.
     if (
-      user?.mustChangePassword &&
-      pathname !== '/change-password'
+      user.role !== 'Admin' &&
+      user.mustChangePassword
     ) {
-      router.replace('/change-password');
+      if (pathname !== '/change-password') {
+        router.replace('/change-password');
+      }
+      return;
+    }
+
+    // Prevent authenticated users from opening login page.
+    if (pathname === '/login') {
+      if (user.role === 'Admin') {
+        router.replace('/admin');
+      } else if (user.role === 'HR') {
+        router.replace('/hr');
+      } else if (user.role === 'Employee') {
+        router.replace('/employee');
+      }
     }
   }, [user, loading, pathname, router]);
 

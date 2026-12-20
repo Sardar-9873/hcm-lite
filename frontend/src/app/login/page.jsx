@@ -4,16 +4,16 @@ import { useAuth } from '../../context/AuthContext';
 import API from '../../lib/api';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loading, user } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [load, setLoad] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
+    setLoad(true);
 
     try {
       const res = await API.post('/auth/login', { email, password });
@@ -21,9 +21,17 @@ export default function LoginPage() {
     } catch (err) {
       setError(err.response?.data?.error || 'Invalid credentials');
     } finally {
-      setLoading(false);
+      setLoad(false);
     }
   };
+
+  if (loading || user) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <p className="text-white text-sm">Please wait...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
