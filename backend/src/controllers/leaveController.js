@@ -211,3 +211,41 @@ exports.approveOrReject = async (req, res) => {
     });
   }
 };
+
+exports.getLeaveRequests = async (req, res) => {
+  try {
+    const { status } = req.query;
+
+    const filter = {};
+
+    if (status) {
+      const allowedStatuses = [
+        'pending',
+        'approved',
+        'rejected',
+        'cancelled'
+      ];
+
+      if (!allowedStatuses.includes(status)) {
+        return res.status(400).json({
+          error: 'Invalid leave status'
+        });
+      }
+
+      filter.status = status;
+    }
+
+    const leaves = await LeaveRequest.find(filter)
+      .populate('employeeId', 'firstName lastName email employeeCode')
+      .populate('approvedBy', 'email')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json(leaves);
+  } catch (error) {
+    console.error('Fetch leave requests error:', error);
+
+    return res.status(500).json({
+      error: 'Failed to fetch leave requests'
+    });
+  }
+};

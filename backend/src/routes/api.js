@@ -65,6 +65,13 @@ router.get('/attendance/board', authGuard, roleGuard(['Admin', 'HR']), attendanc
 // M5: Leave
 router.post('/leave/apply', authGuard, leave.applyLeave);
 router.patch('/leave/:id/decision', authGuard, roleGuard(['HR']), leave.approveOrReject);
+router.get(
+  '/leave',
+  authGuard,
+  roleGuard(['HR']),
+  leave.getLeaveRequests
+);
+
 
 // M6: Payroll
 router.post('/payroll/draft', authGuard, roleGuard(['HR']), payroll.createMonthlyDraft);
