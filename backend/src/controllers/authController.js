@@ -81,20 +81,81 @@ exports.login = async (req, res) => {
   }
 };
 
+
 exports.changePassword = async (req, res) => {
   try {
-    const { newPassword } = req.body;
-    if (!newPassword || newPassword.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        error: 'Current password and new password are required.'
+      });
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await User.findByIdAndUpdate(req.user.id, { password: hashedPassword, mustChangePassword: false });
-    return res.json({ message: 'Password updated successfully' });
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        error: 'New password must be at least 8 characters.'
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+
+    if (!user || !user.isActive) {
+      return res.status(401).json({
+        error: 'Account not found or inactive.'
+      });
+    }
+
+    // Verify current password, including temporary passwords.
+    const isMatch = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isMatch) {
+      return res.status(400).json({
+        error: 'Current password is incorrect.'
+      });
+    }
+
+    // Prevent reusing the current password.
+    const isSamePassword = await bcrypt.compare(
+      newPassword,
+      user.password
+    );
+
+    if (isSamePassword) {
+      return res.status(400).json({
+        error: 'New password must be different from current password.'
+      });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 12);
+    user.mustChangePassword = false;
+
+    await user.save();
+
+    await logAudit(
+      user.email,
+      'PASSWORD_CHANGED',
+      'User',
+      user._id,
+      null,
+      { role: user.role }
+    );
+
+    return res.status(200).json({
+      message: 'Password updated successfully.'
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('Change password error:', err);
+
+    return res.status(500).json({
+      error: 'Failed to update password.'
+    });
   }
 };
+
 
 
 exports.createHR = async (req, res) => {
