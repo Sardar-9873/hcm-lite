@@ -104,9 +104,8 @@ exports.applyLeave = async (req, res) => {
 
     if (alreadyTaken + days > maxQuota) {
       return res.status(422).json({
-        error: `422: Quota exceeded. Available: ${
-          maxQuota - alreadyTaken
-        }, Requested: ${days}`
+        error: `422: Quota exceeded. Available: ${maxQuota - alreadyTaken
+          }, Requested: ${days}`
       });
     }
   }
@@ -127,6 +126,12 @@ exports.approveOrReject = async (req, res) => {
   try {
     const { id } = req.params;
     const { action, comment } = req.body;
+
+    if (!comment || !comment.trim()) {
+      return res.status(400).json({
+        error: 'Comment is required for leave approval or rejection'
+      });
+    }
 
     // 1. Validate action
     if (!['approved', 'rejected'].includes(action)) {
